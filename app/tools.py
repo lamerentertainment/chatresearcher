@@ -15,7 +15,10 @@ import os
 import sqlite3
 from mcp import ClientSession
 from mcp.client.sse import sse_client
-from mcp.client.streamable_http import streamablehttp_client
+try:  # mcp >= 2: streamable_http_client liefert (read, write)
+    from mcp.client.streamable_http import streamable_http_client as _streamable_http
+except ImportError:  # mcp 1.x: streamablehttp_client liefert (read, write, get_session_id)
+    from mcp.client.streamable_http import streamablehttp_client as _streamable_http
 
 from app.database import DB_PATH
 from app import textbausteine
@@ -566,8 +569,8 @@ async def load_opencaselaw_tools() -> int:
 
 async def call_glossagens(tool_name: str, params: dict) -> str:
     try:
-        async with streamablehttp_client(GLOSSAGENS_URL) as (read, write, _):
-            async with ClientSession(read, write) as session:
+        async with _streamable_http(GLOSSAGENS_URL) as streams:
+            async with ClientSession(streams[0], streams[1]) as session:
                 await session.initialize()
                 result = await session.call_tool(tool_name, params)
         parts = [block.text for block in result.content if hasattr(block, "text")]
@@ -581,8 +584,8 @@ async def load_glossagens_tools() -> int:
     """Lädt die lesenden Glossagens-Werkzeuge vom MCP-Server (in place, wie OpenCaseLaw).
     Bei einem Fehler bleibt Glossagens aus; der Chat läuft ohne weiter."""
     try:
-        async with streamablehttp_client(GLOSSAGENS_URL) as (read, write, _):
-            async with ClientSession(read, write) as session:
+        async with _streamable_http(GLOSSAGENS_URL) as streams:
+            async with ClientSession(streams[0], streams[1]) as session:
                 await session.initialize()
                 result = await session.list_tools()
         defs = []
