@@ -2,7 +2,7 @@ anthropic
 fastapi
 uvicorn[standard]
 python-dotenv
-mcp
+mcp>=1.27,<3
 fastapi-users[sqlalchemy]
 aiosqlite
 bcrypt

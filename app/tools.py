@@ -530,7 +530,11 @@ def _mcp_tool_to_anthropic(tool) -> dict:
     return {
         "name": tool.name,
         "description": tool.description or "",
-        "input_schema": getattr(tool, "inputSchema", None) or {"type": "object", "properties": {}},
+        # mcp 1.x: inputSchema, mcp 2.x: input_schema. Fehlt das Schema, rät das Modell
+        # die Parameternamen (so geschehen: Glossagens «Bitte eine Anfrage angeben»).
+        "input_schema": getattr(tool, "input_schema", None)
+        or getattr(tool, "inputSchema", None)
+        or {"type": "object", "properties": {}},
     }
 
 
