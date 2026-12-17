@@ -108,7 +108,13 @@ Vorgehen:
 8. Antworte immer auf Deutsch"""
 
 
-KRG_DEFAULT_WELCOME_MESSAGE = """Guten Tag! Ich bin Ihr juristischer KI-Assistent am Kriminalgericht. Ich bin mit speziellen **Skills** ausgestattet, um Ihnen die Arbeit zu erleichtern:
+KRG_DEFAULT_WELCOME_MESSAGE = """Guten Tag, fulminantes Comeback, ich bin zurück 😎! Ich bin Ihr juristischer KI-Assistent am Kriminalgericht.
+
+**Neu:**
+- **Textbausteine-Sammlung:** Ich greife direkt auf die Sammlung «Textbausteine Strafrecht» zu: Ich durchsuche sie, zeige Ihnen den aktuellen Stand eines Bausteins und kann Bausteine auf Ihren Wunsch überarbeiten oder neu anlegen. Gespeichert wird erst nach Ihrer ausdrücklichen Zustimmung; jede frühere Fassung bleibt in der Sammlung wiederherstellbar (z.B. "Was steht im Textbaustein zur Arglist?").
+- **Chatverlauf:** Ihre Chats werden neu lokal in Ihrem Browser gespeichert. Über die Seitenleiste können Sie frühere Chats wieder öffnen und weiterführen, umbenennen oder löschen.
+
+Ich bin mit speziellen **Skills** ausgestattet, um Ihnen die Arbeit zu erleichtern:
 
 - **Textbausteine erstellen:** Ich recherchiere selbständig die aktuelle Rechtsprechung und verfasse für Sie gerichtskonforme Textbausteine zur abstrakten Rechtslage (z.B. "Erstelle einen Textbaustein zu Art. 146 StGB").
 - **KRG Wissensmanagement:** Ich helfe Ihnen, Dokumente, Vorlagen oder Formulare auf der KRG-Wissensplattform zu finden und verlinke Sie direkt mit der korrekten SharePoint-Dateiablage (z.B. "Wo finde ich die Vorlage für ein Urteil?").
