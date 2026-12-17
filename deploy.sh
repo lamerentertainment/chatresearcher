@@ -51,12 +51,8 @@ else
   echo "    → Keine Präjudizen-CSV für Tenant $TENANT gefunden. Überspringe Import."
 fi
 
-echo "--- 1b. Rechtliche Textbausteine aktualisieren ---"
-if [ -f "skills/$TENANT/TB-Strafrecht.docx" ]; then
-  python3 scripts/split_docx_to_md.py "skills/$TENANT/TB-Strafrecht.docx" "./skills/$TENANT/textbausteine-erstellen/resources/"
-else
-  echo "    → Keine Textbausteine-Docx für Tenant $TENANT gefunden. Überspringe Aktualisierung."
-fi
+# 1b (entfernt 17.12.2026): Textbausteine werden nicht mehr aus TB-Strafrecht.docx in den Skill kopiert.
+# Der chatresearcher liest die aktuelle Sammlung direkt aus krg-textbausteine (app/textbausteine.py).
 
 
 echo "--- 1c. Skills zur Anthropic API hochladen ---"
