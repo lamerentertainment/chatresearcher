@@ -178,12 +178,31 @@ async def _finde_id(kuerzel: str) -> str | None:
     return None
 
 
+def _gesetz_artikel(id_: str, b: dict) -> tuple[str, str] | None:
+    """(Gesetz, Artikel) wie «Verwandt» in der App: Feld artikel geht dem Kürzel vor."""
+    m = re.match(r"([A-Za-zÄÖÜäöü]+?)(\d+)([a-z]*)$", b.get("kuerzel") or id_)
+    if not m:
+        return None
+    artikel = b.get("artikel") or m.group(2)
+    return m.group(1).lower(), re.sub(r"[^0-9]", "", str(artikel)) or str(artikel)
+
+
+async def _verwandte(id_: str, b: dict) -> list[tuple[str, dict]]:
+    schluessel = _gesetz_artikel(id_, b)
+    if not schluessel:
+        return []
+    return sorted(
+        [(i, x) for i, x in await _alle() if i != id_ and _gesetz_artikel(i, x) == schluessel],
+        key=lambda t: t[0],
+    )
+
+
 # ---------------------------------------------------------------- Werkzeuge
 
 async def suchen(suchbegriff: str = "", gruppe: str = "") -> str:
+    # Gruppe nur zum Sortieren, nicht zum Ausschliessen: Bausteine sind nicht immer
+    # richtig eingeordnet (z.B. StGB158a stand unter «StGB AT»), ein Filter verlor sie.
     eintraege = await _alle()
-    if gruppe:
-        eintraege = [(i, b) for i, b in eintraege if b.get("gruppe") == gruppe]
     worte = [_norm(w) for w in suchbegriff.split() if w.strip()]
     treffer = []
     for id_, b in eintraege:
@@ -192,7 +211,7 @@ async def suchen(suchbegriff: str = "", gruppe: str = "") -> str:
         voll = kopf + " " + _norm(text)
         if worte and not all(w in voll for w in worte):
             continue
-        rang = sum(3 if w in kopf else 1 for w in worte)
+        rang = sum(3 if w in kopf else 1 for w in worte) + (1 if gruppe and b.get("gruppe") == gruppe else 0)
         auszug = ""
         if worte:
             n = _norm(text)
@@ -203,10 +222,12 @@ async def suchen(suchbegriff: str = "", gruppe: str = "") -> str:
     if worte:
         treffer.sort(key=lambda t: (-t[0], t[1]))
     else:
-        treffer.sort(key=lambda t: (GRUPPEN.index(t[2].get("gruppe")) if t[2].get("gruppe") in GRUPPEN else 99,
+        treffer.sort(key=lambda t: (0 if gruppe and t[2].get("gruppe") == gruppe else 1,
+                                    GRUPPEN.index(t[2].get("gruppe")) if t[2].get("gruppe") in GRUPPEN else 99,
                                     t[2].get("ordnung") or 0, t[1]))
     if not treffer:
-        return f"Keine Textbausteine gefunden (Suche «{suchbegriff}»{', Gruppe ' + gruppe if gruppe else ''})."
+        return (f"Keine Textbausteine gefunden (Suche «{suchbegriff}»). Alle Wörter müssen vorkommen: "
+                "mit weniger oder anderen Wörtern (z.B. nur dem Kürzel «StGB158») nochmals suchen.")
     zeilen = [f"{len(treffer)} Textbaustein(e) in der Sammlung «Textbausteine Strafrecht» ({APP_URL}):"]
     for _, id_, b, auszug in treffer[:60]:
         zeilen.append(
@@ -238,6 +259,11 @@ async def lesen(kuerzel: str) -> str:
     if b.get("geloescht"):
         teile.append("ACHTUNG: Dieser Baustein ist als gelöscht markiert.")
     teile += ["", "Text:", absaetze_zu_text(b.get("absaetze", []))]
+
+    verwandt = await _verwandte(id_, b)
+    if verwandt:
+        teile += ["", "Verwandte Bausteine zum selben Artikel (ebenfalls prüfen, ob sie die Frage abdecken):"]
+        teile += [f"- {vid} – {vb.get('titel', '')}" for vid, vb in verwandt]
 
     varianten = await ref.collection("varianten").get()
     aktiv = [(v.id, v.to_dict()) for v in varianten if not v.to_dict().get("geloescht")]
@@ -370,13 +396,15 @@ TOOL_DEFINITIONS = [
             "Durchsucht die aktuelle Sammlung «Textbausteine Strafrecht» des Kriminalgerichts "
             "(App krg-textbausteine, massgebliche Fassung – nicht die Kopie in den Skill-Ressourcen). "
             "Ohne Suchbegriff: Verzeichnis aller Bausteine (Kürzel, Titel, Gruppe, Version). "
-            "Mit Suchbegriff: alle Wörter müssen in Kürzel, Titel oder Text vorkommen."
+            "Mit Suchbegriff: alle Wörter müssen in Kürzel, Titel oder Text vorkommen; darum wenige, "
+            "kennzeichnende Wörter oder das Kürzel verwenden. Zu einem Artikel gibt es oft mehrere Bausteine "
+            "(z.B. StGB158, StGB158a): alle Treffer prüfen, nicht nur den ersten."
         ),
         "input_schema": {
             "type": "object",
             "properties": {
                 "suchbegriff": {"type": "string", "description": "z.B. «Betrug», «StGB146», «Arglist». Leer = alle."},
-                "gruppe": {"type": "string", "enum": GRUPPEN, "description": "Optional auf eine Gruppe einschränken."},
+                "gruppe": {"type": "string", "enum": GRUPPEN, "description": "Optional: Treffer dieser Gruppe zuerst (schränkt nicht ein)."},
             },
         },
     },
