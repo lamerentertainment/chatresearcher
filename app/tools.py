@@ -15,6 +15,7 @@ import os
 import sqlite3
 from mcp import ClientSession
 from mcp.client.sse import sse_client
+from mcp.client.streamable_http import streamablehttp_client
 
 from app.database import DB_PATH
 from app import textbausteine
@@ -353,6 +354,23 @@ OPENCASELAW_TOOL_DEFINITIONS = [
 ]
 
 
+# Glossagens (glossagens.ch): KI-erstellter Kommentar zum Schweizer Recht + bger-update.ch.
+# Wird beim Start vom MCP-Server geladen (load_glossagens_tools); nur die lesenden
+# Werkzeuge, kein Mitwirken/Einreichen aus dem Gerichts-Chat.
+GLOSSAGENS_URL = "https://glossagens-mcp.glossagens.workers.dev/mcp"
+GLOSSAGENS_ERLAUBT = {
+    "glossagens_suchen", "gesetze_auflisten", "artikel_auflisten",
+    "kommentar_lesen", "thema_lesen", "bger_update_suchen", "bger_update_lesen",
+}
+GLOSSAGENS_HINWEIS = (
+    " [Glossagens/bger-update: Inhalte sind KI-generiert und können Fehler enthalten. "
+    "Nur als Einstieg/Überblick nutzen; jede übernommene Aussage und jedes Zitat mit dem "
+    "Volltext bei OpenCaseLaw (get_decision, get_law) prüfen.]"
+)
+GLOSSAGENS_TOOL_DEFINITIONS: list = []  # wird beim Start befüllt (in place)
+GLOSSAGENS_TOOLS: set = set()
+
+
 def get_tool_definitions(tenant: str | None = None) -> list:
     """Returns the tool definitions available to the given tenant.
 
@@ -362,8 +380,9 @@ def get_tool_definitions(tenant: str | None = None) -> list:
     if tenant is None:
         tenant = os.getenv("TENANT", "krg")
     if tenant in LOCAL_DB_TENANTS:
-        return LOCAL_DB_TOOL_DEFINITIONS + textbausteine.TOOL_DEFINITIONS + OPENCASELAW_TOOL_DEFINITIONS
-    return list(OPENCASELAW_TOOL_DEFINITIONS)
+        return (LOCAL_DB_TOOL_DEFINITIONS + textbausteine.TOOL_DEFINITIONS
+                + OPENCASELAW_TOOL_DEFINITIONS + GLOSSAGENS_TOOL_DEFINITIONS)
+    return OPENCASELAW_TOOL_DEFINITIONS + GLOSSAGENS_TOOL_DEFINITIONS
 
 
 # Tool definitions for the tenant this process serves (single-tenant per deploy).
@@ -545,6 +564,44 @@ async def load_opencaselaw_tools() -> int:
         return 0
 
 
+async def call_glossagens(tool_name: str, params: dict) -> str:
+    try:
+        async with streamablehttp_client(GLOSSAGENS_URL) as (read, write, _):
+            async with ClientSession(read, write) as session:
+                await session.initialize()
+                result = await session.call_tool(tool_name, params)
+        parts = [block.text for block in result.content if hasattr(block, "text")]
+        text = "\n\n".join(parts) if parts else f"Keine Ergebnisse von '{tool_name}'."
+        return text + "\n\n---\nHinweis: KI-generierter Inhalt (Glossagens/bger-update). Vor Verwendung mit dem Volltext bei OpenCaseLaw verifizieren."
+    except Exception as e:
+        return f"Fehler bei Glossagens ({tool_name}): {e}"
+
+
+async def load_glossagens_tools() -> int:
+    """Lädt die lesenden Glossagens-Werkzeuge vom MCP-Server (in place, wie OpenCaseLaw).
+    Bei einem Fehler bleibt Glossagens aus; der Chat läuft ohne weiter."""
+    try:
+        async with streamablehttp_client(GLOSSAGENS_URL) as (read, write, _):
+            async with ClientSession(read, write) as session:
+                await session.initialize()
+                result = await session.list_tools()
+        defs = []
+        for t in result.tools:
+            if t.name in GLOSSAGENS_ERLAUBT:
+                d = _mcp_tool_to_anthropic(t)
+                d["description"] = (d["description"] + GLOSSAGENS_HINWEIS)[:1024 * 4]
+                defs.append(d)
+        GLOSSAGENS_TOOL_DEFINITIONS[:] = defs
+        GLOSSAGENS_TOOLS.clear()
+        GLOSSAGENS_TOOLS.update(d["name"] for d in defs)
+        TOOL_DEFINITIONS[:] = get_tool_definitions()
+        print(f"Glossagens: {len(defs)} Tools geladen.")
+        return len(defs)
+    except Exception as e:
+        print(f"Glossagens: Laden fehlgeschlagen ({e}); ohne Glossagens weiter.")
+        return 0
+
+
 # ---------------------------------------------------------------------------
 # Dispatcher: route tool_use block to the right implementation
 # ---------------------------------------------------------------------------
@@ -571,5 +628,7 @@ async def execute_tool(name: str, tool_input: dict) -> str:
         return await textbausteine.ausfuehren(name, tool_input)
     elif name in OPENCASELAW_TOOLS:
         return await call_opencaselaw(name, tool_input)
+    elif name in GLOSSAGENS_TOOLS:
+        return await call_glossagens(name, tool_input)
     else:
         return f"Unbekanntes Tool: {name}"

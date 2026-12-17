@@ -336,8 +336,9 @@ async def startup():
     init_db()
     await create_db_and_tables()
     # OpenCaseLaw-Tools live vom MCP-Server laden (Fallback: statische Defs)
-    from app.tools import load_opencaselaw_tools
+    from app.tools import load_glossagens_tools, load_opencaselaw_tools
     await load_opencaselaw_tools()
+    await load_glossagens_tools()
 
 
 class ChatRequest(BaseModel):
