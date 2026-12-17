@@ -17,6 +17,7 @@ from mcp import ClientSession
 from mcp.client.sse import sse_client
 
 from app.database import DB_PATH
+from app import textbausteine
 
 # ---------------------------------------------------------------------------
 # Tool definitions (JSON schema) passed to Claude
@@ -361,7 +362,7 @@ def get_tool_definitions(tenant: str | None = None) -> list:
     if tenant is None:
         tenant = os.getenv("TENANT", "krg")
     if tenant in LOCAL_DB_TENANTS:
-        return LOCAL_DB_TOOL_DEFINITIONS + OPENCASELAW_TOOL_DEFINITIONS
+        return LOCAL_DB_TOOL_DEFINITIONS + textbausteine.TOOL_DEFINITIONS + OPENCASELAW_TOOL_DEFINITIONS
     return list(OPENCASELAW_TOOL_DEFINITIONS)
 
 
@@ -564,6 +565,10 @@ async def execute_tool(name: str, tool_input: dict) -> str:
             query=tool_input["query"],
             limit=tool_input.get("limit", 5),
         )
+    elif name in textbausteine.TOOL_NAMES:
+        if os.getenv("TENANT", "krg") not in LOCAL_DB_TENANTS:
+            return "Die Textbausteine KRG sind für diesen Mandanten nicht verfügbar."
+        return await textbausteine.ausfuehren(name, tool_input)
     elif name in OPENCASELAW_TOOLS:
         return await call_opencaselaw(name, tool_input)
     else:

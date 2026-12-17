@@ -7,6 +7,8 @@ status: reviewed
 location: raw/TB-Strafrecht.docx
 ---
 
+> **Hinweis:** Diese Übersicht ist ein Stand von April 2026. Die massgebliche, aktuelle Sammlung liegt in der App https://krg-textbausteine.web.app; Texte immer mit den Werkzeugen `textbausteine_suchen` und `textbaustein_lesen` holen, nicht aus dieser Seite.
+
 ## Zusammenfassung
 
 Dieses Dokument enthält eine umfassende Sammlung von Textbausteinen für strafrechtliche Urteile und Entscheide. Die Textbausteine decken den Allgemeinen Teil des StGB, den Besonderen Teil, StPO, BetmG, AIG und SVG ab. Jeder Textbaustein ist mit einem Kurzcode versehen (z.B. StGB11, StGB123) und enthält die relevanten gesetzlichen Grundlagen sowie Rechtsprechungshinweise. [Quelle: TB-Strafrecht.docx, 95 Seiten]

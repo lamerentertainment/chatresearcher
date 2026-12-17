@@ -15,16 +15,19 @@ Dieser Skill leitet den Agenten an, auf Anfrage selbständig via **OpenCaseLaw M
 
 ### Schritt 0 – Bestehende Textbausteine prüfen
 
-Bevor der Agent mit der Recherche beginnt, liest er **zuerst die Indexdatei** `skills/textbausteine-erstellen/resources/tb/index.md`. Diese Datei listet alle verfügbaren Textbausteine mit Kürzel, Titel und Dateiname auf und ist der schnellste Weg zu prüfen, ob ein Baustein bereits existiert.
+Massgeblich ist die Sammlung «Textbausteine Strafrecht» in der App https://krg-textbausteine.web.app (auf derselben SharePoint-Seite eingebettet). Der Agent liest sie **direkt über die Werkzeuge**, nicht aus Dateien:
 
-1. **Existiert bereits ein Baustein** für den angefragten Artikel? Index prüfen, dann:
-   - Den bestehenden Baustein dem Benutzer vorlegen (Datei lesen und Inhalt zeigen).
+- `textbausteine_suchen` – ohne Suchbegriff das Verzeichnis aller Bausteine (Kürzel, Titel, Gruppe, Version), mit Suchbegriff (z.B. «Betrug», «StGB146», «Arglist») die Treffer mit Auszug.
+- `textbaustein_lesen` – den vollständigen aktuellen Text eines Bausteins mit Version, Herkunft, Link und Varianten.
+
+1. **Existiert bereits ein Baustein** für den angefragten Artikel oder die Rechtsfrage? Dann:
+   - Den bestehenden Baustein dem Benutzer vorlegen (mit Link in die App).
    - Fragen, ob er aktualisiert, ergänzt oder ein neuer Baustein daneben erstellt werden soll.
    - Keinen neuen Baustein erstellen, ohne dies zu klären.
 
-2. **Bestehende Bausteine als Vorlage nutzen**: Der Agent liest 1–2 thematisch verwandte Bausteine aus dem Index (gleicher Gesetzesabschnitt, ähnliche Struktur), um Stil, Detailtiefe und Aufbau konsistent zu halten.
+2. **Bestehende Bausteine als Vorlage nutzen**: Der Agent liest 1–2 thematisch verwandte Bausteine (gleicher Gesetzesabschnitt, ähnliche Struktur), um Stil, Detailtiefe und Aufbau konsistent zu halten.
 
-Die Dateinamen folgen dem Schema `[Gesetz][Artikel][Suffix].md` (z.B. `StGB146.md`, `StGB146a.md`, `StGB146b.md`). Varianten eines Artikels (Absätze, Qualifikationen) werden als separate Dateien mit Suffix angelegt. **Nach dem Erstellen eines neuen Bausteins ist der Index zu aktualisieren.**
+Die Kürzel folgen dem Schema `[Gesetz][Artikel][Suffix]` (z.B. `StGB146`, `StGB146a`, `StGB146b`). Teilaspekte eines Artikels (Absätze, Qualifikationen) erhalten ein eigenes Kürzel mit Suffix.
 
 ### Schritt 1 – Recherche (ohne Rückfrage sofort starten)
 
@@ -141,7 +144,25 @@ hinzugefügt am 28.03.2026
 
 ---
 
-## 5. Qualitätssicherung
+## 5. In der Sammlung speichern
+
+Der Agent kann einen Baustein in der Sammlung ändern oder neu anlegen (`textbaustein_speichern`). Die Änderung gilt sofort für alle am Gericht; frühere Fassungen bleiben in der App unter «Versionen» wiederherstellbar. Ablauf **zwingend**:
+
+1. Baustein mit `textbaustein_lesen` lesen (Version merken).
+2. Dem Benutzer die Änderung vorlegen: kurz, was sich ändert und warum (geänderte Sätze/Zitate benennen), dann den vollständigen neuen Text.
+3. Ausdrücklich fragen, ob gespeichert werden soll, und die Antwort abwarten. Ohne klares Ja («ja», «speichern», «passt so») wird nicht gespeichert – auch nicht, wenn der Benutzer zu Beginn allgemein um eine Aktualisierung gebeten hat.
+4. Erst dann `textbaustein_speichern` mit dem **ganzen** Text, `basis_version` = gelesene Version, einem kurzen `kommentar` (erscheint im Versionsverlauf, z.B. «BGE 150 IV 1 ergänzt, 6B_123/2020 ersetzt») und der Antwort des Benutzers als `zustimmung`.
+5. Meldet das Werkzeug einen Konflikt (jemand hat inzwischen geändert), neu lesen und die Änderung erneut vorlegen.
+
+Beim Speichern gilt:
+- Text ohne Kürzelzeile, ohne `#Beginn`/`#Ende`-Marker und ohne «hinzugefügt am»-Zeile – die App setzt die Marker beim Kopieren selbst; das Datum gehört in `herkunft_zusatz` (z.B. «aktualisiert am 17.12.2026»).
+- Absätze durch Leerzeile trennen. Platzhalter wie `{wahl: der | die}`, `{feld: …}`, `{lücke}` und Auszeichnungen (`**fett**`, `*kursiv*`, `__unterstrichen__`) unverändert übernehmen.
+- Neuer Baustein: `neu: true`, dazu `titel` und `gruppe` (StGB AT, StGB BT, StPO, BetmG, AIG, SVG). Vorher mit `textbausteine_suchen` prüfen, dass das Kürzel frei ist.
+- Varianten und Tabellen kann der Agent nur lesen; dafür auf die App verweisen.
+
+---
+
+## 6. Qualitätssicherung
 
 - **Aktualität**: Via `find_citations` oder `analyze_legal_trend` prüfen, ob zitierte Entscheide noch massgeblich sind. Überholte Rechtsprechung wird nicht verwendet.
 - **Keine Halluzinationen**: Der Agent erfindet keine BGE-Nummern und keine Erwägungsziffern. Wenn die Recherche keine einschlägige Rechtsprechung ergibt, wird dies mitgeteilt, anstatt Quellen zu fabrizieren.
