@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Chat Researcher in SharePoint einbetten</title>
+<meta name="claude:search" content="Anleitung mit Einbettungscode, um den Chat Researcher als iframe in eine SharePoint-Seite einzufügen. Code zum Kopieren mit wählbarer Höhe, Schritte für das Webpart Einbetten und eine Skizze der Seite mit dem neuen Abschnitt. Gestaltet im blauen Stil einer SharePoint-Kommunikationsseite.">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#1b1a19);--ink:light-dark(#323130,#f3f2f1);--ink2:light-dark(#605e5c,#c8c6c4);--linie:light-dark(#edebe9,#3b3a39);--flaeche:light-dark(#faf9f8,#252423);--akzent:#0079ac;--akzent-hell:light-dark(#e6f2f8,#0d3346);--code:light-dark(#f3f2f1,#2d2c2b)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Segoe UI","Segoe UI Web (West European)",-apple-system,BlinkMacSystemFont,Roboto,"Helvetica Neue",sans-serif;overflow-x:clip}
+header{background:var(--akzent);color:#fff;padding:28px 16px 30px}
+header div,main{max-width:1040px;margin:0 auto}
+h1{font-size:clamp(28px,5vw,40px);line-height:1.08;font-weight:600;margin:0 0 8px}
+header p{margin:0;max-width:640px;opacity:.92}
+main{padding:28px 16px 48px;display:grid;gap:36px}
+h2{font-size:20px;font-weight:600;margin:0 0 12px}
+.code{border:1px solid var(--linie);border-radius:2px;background:var(--code)}
+.leiste{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;padding:10px 12px;border-bottom:1px solid var(--linie);background:var(--flaeche)}
+.leiste label{display:flex;gap:8px;align-items:center;font-size:14px;color:var(--ink2)}
+select,button{font:inherit;font-size:16px;min-height:44px;border-radius:2px}
+select{border:1px solid #8a8886;background:var(--bg);color:var(--ink);padding:0 10px}
+button{background:var(--akzent);color:#fff;border:0;padding:0 18px;font-weight:600;cursor:pointer}
+button:hover{background:#006a96}
+:focus-visible{outline:2px solid var(--akzent);outline-offset:2px}
+pre{overflow-x:auto;margin:0;padding:16px;font:14px/1.6 Consolas,"SF Mono",Menlo,monospace}
+#status{font-size:14px;color:var(--ink2);min-height:20px;margin:8px 0 0}
+.zwei{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:32px;align-items:start}
+@media(max-width:760px){.zwei{grid-template-columns:minmax(0,1fr)}}
+ol{margin:0;padding-left:22px;display:grid;gap:10px}
+ol b{font-weight:600}
+.skizze{border:1px solid var(--linie);border-radius:2px;overflow:hidden;font-size:13px}
+.skizze .kopf{background:var(--akzent);color:#fff;padding:8px 12px;font-weight:600}
+.skizze .abs{padding:10px 12px;display:grid;gap:6px}
+.skizze .titel{font-weight:600;font-size:14px}
+.skizze .neu{background:var(--akzent-hell);border-left:3px solid var(--akzent)}
+.feld{border:1px solid #8a8886;border-radius:2px;padding:6px 8px;color:var(--ink2);background:var(--bg);display:flex;justify-content:space-between;gap:8px}
+.feld span:last-child{background:var(--akzent);color:#fff;padding:0 8px;border-radius:2px}
+.zeile{height:8px;border-radius:2px;background:var(--linie)}
+.platz{border:1px dashed var(--linie);height:54px;display:grid;place-items:center;color:var(--ink2)}
+.hinweise{display:grid;gap:12px;margin:0;padding:0;list-style:none}
+.hinweise li{border-top:1px solid var(--linie);padding-top:12px}
+.hinweise b{display:block;font-weight:600}
+a{color:var(--akzent)}
+</style>
+</head>
+<body>
+<header><div>
+<h1>Chat Researcher in SharePoint einbetten</h1>
+<p>Code kopieren, im neuen Abschnitt ins Webpart «Einbetten» einfügen, veröffentlichen. Ein Login braucht es nicht.</p>
+</div></header>
+<main>
+<section>
+<h2>Einbettungscode</h2>
+<div class="code">
+<div class="leiste">
+<label for="hoehe">Höhe
+<select id="hoehe">
+<option value="520">520 px – kompakt</option>
+<option value="620" selected>620 px – empfohlen</option>
+<option value="760">760 px – viel Platz für Antworten</option>
+</select></label>
+<button id="kopieren" type="button">Code kopieren</button>
+</div>
+<pre><code id="code"></code></pre>
+</div>
+<p id="status" role="status"></p>
+</section>
+
+<section class="zwei">
+<div>
+<h2>So fügst du ihn ein</h2>
+<ol>
+<li>Seite <b>Textbausteine, Präjudizen und Dokumentvorlagen</b> öffnen und oben rechts <b>Bearbeiten</b> wählen.</li>
+<li>Über oder unter dem Abschnitt mit den Textbausteinen auf das <b>+</b> am linken Rand klicken und <b>Eine Spalte</b> als neuen Abschnitt wählen.</li>
+<li>Im neuen Abschnitt auf <b>+</b> klicken und das Webpart <b>Einbetten</b> wählen.</li>
+<li>Den kopierten Code ins Feld <b>Website-Adresse oder Einbettungscode</b> einfügen.</li>
+<li>Optional einen Abschnittstitel als Textwebpart darüber setzen, zum Beispiel «Chat Researcher».</li>
+<li><b>Erneut veröffentlichen</b> und die Seite einmal neu laden.</li>
+</ol>
+</div>
+<div class="skizze" aria-label="Skizze der SharePoint-Seite mit neuem Abschnitt">
+<div class="kopf">Wissensmanagement KRG</div>
+<div class="abs neu">
+<div class="titel">Chat Researcher <small>(neuer Abschnitt)</small></div>
+<div class="feld"><span>Formuliere hier Deine Rechtsfrage …</span><span>Senden</span></div>
+<div class="zeile" style="width:92%"></div>
+<div class="zeile" style="width:78%"></div>
+<div class="zeile" style="width:84%"></div>
+</div>
+<div class="abs">
+<div class="titel">Textbausteine</div>
+<div class="platz">bestehendes iframe krg-textbausteine</div>
+</div>
+</div>
+</section>
+
+<section>
+<h2>Gut zu wissen</h2>
+<ul class="hinweise">
+<li><b>Adresse</b><a href="https://krg-chatresearcher.web.app/">krg-chatresearcher.web.app</a>. Direkt im Browser geöffnet, verlangt sie ein Passwort; im SharePoint-iframe nicht.</li>
+<li><b>Darstellung</b>Im iframe erscheint der Chat automatisch im SharePoint-Stil: Eingabe oben, Verlauf darunter mit eigenem Scrollbereich.</li>
+<li><b>Defender-Proxy</b>Die Einbettung funktioniert auch über luch0.sharepoint.com.mcas.ms.</li>
+<li><b>Daten</b>Fragen gehen an Anthropic Claude und werden mit Antwort in der Datenbank in Zürich protokolliert. Keine vertraulichen oder geheimen Daten eingeben.</li>
+<li><b>Leere Fläche statt Chat?</b>Seite neu laden. Hilft das nicht, prüfen, ob die Adresse im Code mit https:// beginnt und genau so lautet wie oben.</li>
+</ul>
+</section>
+</main>
+<script>
+{
+const URL_APP = "https://krg-chatresearcher.web.app/";
+const code = document.getElementById("code");
+const hoehe = document.getElementById("hoehe");
+const status = document.getElementById("status");
+const text = () => `<iframe src="${URL_APP}" width="100%" height="${hoehe.value}" style="border:0" title="Chat Researcher"></iframe>`;
+const zeigen = () => { code.textContent = text(); status.textContent = ""; };
+hoehe.addEventListener("change", zeigen);
+document.getElementById("kopieren").addEventListener("click", async () => {
+  try {
+    await navigator.clipboard.writeText(text());
+    status.textContent = "Kopiert. Jetzt im Webpart «Einbetten» einfügen.";
+  } catch (e) {
+    const r = document.createRange(); r.selectNodeContents(code);
+    const s = getSelection(); s.removeAllRanges(); s.addRange(r);
+    status.textContent = "Code ist markiert: mit Cmd+C bzw. Ctrl+C kopieren.";
+  }
+});
+zeigen();
+}
+</script>
+</body>
+</html>

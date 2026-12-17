@@ -6,6 +6,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Chat Researcher</title>
   <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+  <script src="/static/chatverlauf.js"></script>
   <script>
     // Einbettungsmodus (SharePoint-Abschnitt): im iframe oder mit ?einbettung in der Adresse.
     // Schaltet nur die Gestaltung um; der Aufruf direkt übers Web bleibt unverändert.
@@ -43,7 +44,8 @@
       align-items: center;
     }
 
-    #new-chat {
+    #new-chat,
+    #verlauf-btn {
       background: #f0f0f0;
       border: 1px solid #ddd;
       color: #444;
@@ -60,11 +62,13 @@
       align-self: flex-end;
     }
 
-    #new-chat:hover {
+    #new-chat:hover,
+    #verlauf-btn:hover {
       background: #e5e5e5;
     }
 
-    #new-chat svg {
+    #new-chat svg,
+    #verlauf-btn svg {
       width: 16px;
       height: 16px;
     }
@@ -556,7 +560,8 @@
     }
 
     html.eingebettet #send,
-    html.eingebettet #new-chat {
+    html.eingebettet #new-chat,
+    html.eingebettet #verlauf-btn {
       height: 32px;
       border-radius: 2px;
       font-size: 14px;
@@ -572,14 +577,16 @@
       background: var(--akzent-dunkel);
     }
 
-    html.eingebettet #new-chat {
+    html.eingebettet #new-chat,
+    html.eingebettet #verlauf-btn {
       background: #fff;
       border: 1px solid var(--rand);
       color: var(--text);
       white-space: nowrap;
     }
 
-    html.eingebettet #new-chat:hover {
+    html.eingebettet #new-chat:hover,
+    html.eingebettet #verlauf-btn:hover {
       background: #f3f2f1;
     }
 
@@ -740,6 +747,225 @@
         min-height: 74px;
       }
     }
+  
+    /* ── Frühere Chats (Seitenleiste, beide Modi) ── */
+    #verlauf-hintergrund {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, .25);
+      z-index: 900;
+    }
+
+    #verlauf {
+      position: fixed;
+      top: 0;
+      right: 0;
+      bottom: 0;
+      width: min(440px, 100%);
+      background: #fff;
+      color: #323130;
+      box-shadow: 0 25.6px 57.6px rgba(0, 0, 0, .22), 0 4.8px 14.4px rgba(0, 0, 0, .18);
+      z-index: 901;
+      display: flex;
+      flex-direction: column;
+      font-family: "Segoe UI", "Segoe UI Web (West European)", -apple-system, BlinkMacSystemFont, Roboto, "Helvetica Neue", sans-serif;
+      font-size: 14px;
+    }
+
+    #verlauf[hidden],
+    #verlauf-hintergrund[hidden] {
+      display: none;
+    }
+
+    .vl-kopf {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 14px 16px 8px;
+    }
+
+    .vl-kopf h2 {
+      font-size: 20px;
+      font-weight: 600;
+    }
+
+    .vl-symbol {
+      background: none;
+      border: 0;
+      color: #605e5c;
+      width: 32px;
+      height: 32px;
+      border-radius: 2px;
+      cursor: pointer;
+      display: inline-grid;
+      place-items: center;
+      flex: none;
+    }
+
+    .vl-symbol:hover {
+      background: #f3f2f1;
+      color: #323130;
+    }
+
+    .vl-symbol svg {
+      width: 16px;
+      height: 16px;
+    }
+
+    #vl-suche {
+      margin: 0 16px;
+      border: 1px solid #8a8886;
+      border-radius: 2px;
+      padding: 6px 10px;
+      font: inherit;
+      outline: none;
+    }
+
+    #vl-suche:focus {
+      border-color: #0079ac;
+      box-shadow: inset 0 -2px 0 #0079ac;
+    }
+
+    #vl-info {
+      color: #605e5c;
+      font-size: 12px;
+      padding: 6px 16px;
+      min-height: 26px;
+    }
+
+    #vl-liste {
+      list-style: none;
+      flex: 1;
+      overflow-y: auto;
+      border-top: 1px solid #edebe9;
+    }
+
+    #vl-liste li {
+      display: flex;
+      align-items: center;
+      gap: 2px;
+      padding-right: 8px;
+      border-bottom: 1px solid #edebe9;
+      border-left: 3px solid transparent;
+    }
+
+    #vl-liste li:hover {
+      background: #faf9f8;
+    }
+
+    #vl-liste li.aktiv {
+      background: #e6f2f8;
+      border-left-color: #0079ac;
+    }
+
+    .vl-oeffnen {
+      flex: 1;
+      min-width: 0;
+      text-align: left;
+      background: none;
+      border: 0;
+      padding: 10px 8px 10px 13px;
+      font: inherit;
+      color: inherit;
+      cursor: pointer;
+      display: grid;
+      gap: 2px;
+    }
+
+    .vl-titel {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      font-weight: 600;
+    }
+
+    .vl-meta {
+      color: #605e5c;
+      font-size: 12px;
+    }
+
+    .vl-name {
+      flex: 1;
+      margin: 6px 4px 6px 13px;
+      border: 1px solid #0079ac;
+      border-radius: 2px;
+      padding: 5px 8px;
+      font: inherit;
+      outline: none;
+    }
+
+    .vl-loeschen.bestaetigen {
+      width: auto;
+      padding: 0 8px;
+      color: #fff;
+      background: #a4262c;
+      font: inherit;
+      font-size: 12px;
+      font-weight: 600;
+    }
+
+    .vl-leer {
+      padding: 24px 16px;
+      color: #605e5c;
+      line-height: 1.5;
+    }
+
+    .vl-fuss {
+      border-top: 1px solid #edebe9;
+      padding: 10px 16px 14px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .vl-knopf {
+      background: #fff;
+      border: 1px solid #8a8886;
+      color: #323130;
+      border-radius: 2px;
+      height: 32px;
+      padding: 0 12px;
+      font: inherit;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+    }
+
+    .vl-knopf:hover {
+      background: #f3f2f1;
+    }
+
+    .vl-knopf.gefahr {
+      margin-left: auto;
+      color: #a4262c;
+      border-color: #a4262c;
+    }
+
+    .vl-knopf.gefahr.bestaetigen {
+      background: #a4262c;
+      color: #fff;
+    }
+
+    .vl-hinweis {
+      flex-basis: 100%;
+      color: #605e5c;
+      font-size: 12px;
+      line-height: 1.45;
+    }
+
+    #vl-status {
+      flex-basis: 100%;
+      font-size: 12px;
+      color: #107c10;
+      min-height: 0;
+    }
+
+    #verlauf :focus-visible {
+      outline: 2px solid #0079ac;
+      outline-offset: -2px;
+    }
   </style>
 </head>
 
@@ -792,7 +1018,38 @@
       </svg>
       Neuer Chat
     </button>
+    <button id="verlauf-btn" type="button" title="Frühere Chats öffnen, durchsuchen und weiterführen">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+        stroke-linejoin="round">
+        <path d="M3 12a9 9 0 1 0 3-6.7L3 8"></path>
+        <path d="M3 3v5h5"></path>
+        <path d="M12 7v5l3 2"></path>
+      </svg>
+      Frühere Chats
+    </button>
   </form>
+
+  <div id="verlauf-hintergrund" hidden></div>
+  <aside id="verlauf" hidden role="dialog" aria-modal="true" aria-labelledby="vl-ueberschrift">
+    <div class="vl-kopf">
+      <h2 id="vl-ueberschrift">Frühere Chats</h2>
+      <button id="vl-zu" class="vl-symbol" type="button" aria-label="Schliessen" title="Schliessen">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
+      </button>
+    </div>
+    <input id="vl-suche" type="search" placeholder="In Fragen und Antworten suchen" aria-label="Frühere Chats durchsuchen">
+    <div id="vl-info" role="status"></div>
+    <ul id="vl-liste"></ul>
+    <div class="vl-fuss">
+      <button id="vl-export" class="vl-knopf" type="button" title="Alle Chats als .json-Datei sichern">Exportieren</button>
+      <label class="vl-knopf" title="Chats aus einer .json-Exportdatei übernehmen">Importieren
+        <input id="vl-import" type="file" accept=".json,application/json" hidden>
+      </label>
+      <button id="vl-alle" class="vl-knopf gefahr" type="button">Alle löschen</button>
+      <p id="vl-status" role="status"></p>
+      <p class="vl-hinweis">Nur in diesem Browser auf diesem Gerät gespeichert, höchstens 500 Chats. Im SharePoint und beim direkten Aufruf führt der Browser getrennte Verläufe. Zum Sichern oder Mitnehmen: Exportieren.</p>
+    </div>
+  </aside>
 
   <script>
     const messagesEl = document.getElementById("messages");
@@ -864,10 +1121,12 @@
 
     newChatBtn.addEventListener("click", (e) => {
       e.preventDefault();
-      if (messagesEl.children.length > 1) {
+      if (sendBtn.disabled) return; // Antwort läuft noch
+      // Chats werden laufend gespeichert: nur nachfragen, wenn das Speichern nicht geht
+      if (verlaufDefekt && messagesEl.children.length > 1) {
         modalOverlay.style.display = "flex";
       } else {
-        window.location.reload();
+        neuerChat();
       }
     });
 
@@ -876,7 +1135,8 @@
     });
 
     modalConfirm.addEventListener("click", () => {
-      window.location.reload();
+      modalOverlay.style.display = "none";
+      neuerChat();
     });
 
     // Close modal on escape
@@ -986,10 +1246,6 @@
 
       wrap.appendChild(detail);
 
-      pill.addEventListener("click", () => {
-        if (pill.classList.contains("done")) detail.classList.toggle("open");
-      });
-
       if (insertBeforeEl) {
         messagesEl.insertBefore(wrap, insertBeforeEl);
       } else {
@@ -1014,10 +1270,6 @@
       const detail = document.createElement("div");
       detail.className = "thinking-detail open";
       wrap.appendChild(detail);
-
-      pill.addEventListener("click", () => {
-        detail.classList.toggle("open");
-      });
 
       if (insertBeforeEl) {
         messagesEl.insertBefore(wrap, insertBeforeEl);
@@ -1240,6 +1492,7 @@
               history.push({ role: "assistant", content: assistantText });
               // Clear any leftover spinners
               assistantMsgDiv.parentElement.querySelectorAll(".spinner").forEach(e => e.remove());
+              chatSichern();
 
             } else if (evt.type === "error") {
               bubble.innerHTML = marked.parse("**Fehler:** " + escHtml(evt.content));
@@ -1264,7 +1517,10 @@
     }
 
     // Initial Welcome Message
+    let willkommenText = null;
+
     async function loadWelcomeMessage() {
+      if (willkommenText) return zeigeWillkommen(willkommenText);
       let welcomeText = `Guten Tag! Ich bin Ihr juristischer KI-Assistent am Kriminalgericht. Ich bin mit speziellen **Skills** ausgestattet, um Ihnen die Arbeit zu erleichtern:
 
 - **Textbausteine erstellen:** Ich recherchiere selbständig die aktuelle Rechtsprechung und verfasse für Sie gerichtskonforme Textbausteine zur abstrakten Rechtslage (z.B. "Erstelle einen Textbaustein zu Art. 146 StGB").
@@ -1294,6 +1550,11 @@ Wie kann ich Sie heute bei Ihrer Arbeit unterstützen?`;
         console.error("Fehler beim Laden der Willkommensnachricht:", err);
       }
 
+      willkommenText = welcomeText;
+      zeigeWillkommen(welcomeText);
+    }
+
+    function zeigeWillkommen(welcomeText) {
       const welcomeBubble = addMessage("assistant", "");
       welcomeBubble.innerHTML = marked.parse(welcomeText);
       // Ensure the welcome message is in the history so the AI knows it sent it
@@ -1308,6 +1569,257 @@ Wie kann ich Sie heute bei Ihrer Arbeit unterstützen?`;
 
     // Fokus nur im Vollbild: im SharePoint-iframe würde er die ganze Seite zum Chat scrollen
     if (!document.documentElement.classList.contains("eingebettet")) inputEl.focus();
+
+    // ── Frühere Chats ──
+    const verlaufEl = document.getElementById("verlauf");
+    const verlaufHg = document.getElementById("verlauf-hintergrund");
+    const verlaufBtn = document.getElementById("verlauf-btn");
+    const vlSuche = document.getElementById("vl-suche");
+    const vlListe = document.getElementById("vl-liste");
+    const vlInfo = document.getElementById("vl-info");
+    const vlStatus = document.getElementById("vl-status");
+    const vlAlle = document.getElementById("vl-alle");
+    let aktuelleChatId = null;
+    let verlaufDefekt = !window.ChatVerlauf;
+
+    // Auf- und Zuklappen von Werkzeugen und Denkprozess, auch in wiederhergestellten Chats
+    messagesEl.addEventListener("click", (e) => {
+      const tool = e.target.closest(".tool-pill.done");
+      if (tool) {
+        tool.parentElement.querySelector(".tool-detail")?.classList.toggle("open");
+        return;
+      }
+      const denken = e.target.closest(".thinking-pill");
+      if (denken) denken.parentElement.querySelector(".thinking-detail")?.classList.toggle("open");
+    });
+
+    async function chatSichern() {
+      if (verlaufDefekt) return;
+      const ersteFrage = history.find(m => m.role === "user");
+      if (!ersteFrage) return;
+      try {
+        const rec = await ChatVerlauf.sichern({
+          id: aktuelleChatId,
+          name: ersteFrage.content.replace(/\s+/g, " ").slice(0, 90),
+          history,
+          ansicht: messagesEl.innerHTML,
+        });
+        aktuelleChatId = rec.id;
+      } catch (err) {
+        console.warn("Chat konnte nicht lokal gespeichert werden:", err);
+        verlaufDefekt = true;
+      }
+    }
+
+    function neuerChat() {
+      messagesEl.innerHTML = "";
+      history = [];
+      aktuelleChatId = null;
+      inputEl.value = "";
+      loadWelcomeMessage();
+      inputEl.focus();
+    }
+
+    async function chatOeffnen(id) {
+      if (sendBtn.disabled) return;
+      const rec = await ChatVerlauf.holen(id);
+      if (!rec) return;
+      history = rec.history.map(m => ({ role: m.role, content: m.content }));
+      aktuelleChatId = rec.id;
+      if (rec.ansicht) {
+        messagesEl.innerHTML = rec.ansicht;
+      } else {
+        // Importierte Chats: Ansicht aus dem Text neu aufbauen
+        messagesEl.innerHTML = "";
+        for (const m of history) {
+          if (m.role === "user") addMessage("user", m.content);
+          else addMessage("assistant", "").innerHTML = marked.parse(m.content);
+        }
+      }
+      verlaufSchliessen();
+      scrollBottom();
+      inputEl.focus();
+    }
+
+    const datumFormat = new Intl.DateTimeFormat("de-CH", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" });
+
+    function symbol(pfad) {
+      return `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${pfad}</svg>`;
+    }
+    const SYM_STIFT = symbol('<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/>');
+    const SYM_EIMER = symbol('<path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6"/>');
+
+    async function verlaufZeigen() {
+      const suche = vlSuche.value;
+      let liste = [];
+      try {
+        liste = await ChatVerlauf.liste({ suche });
+      } catch (err) {
+        vlInfo.textContent = "Der lokale Speicher dieses Browsers ist nicht verfügbar.";
+        return;
+      }
+      vlListe.innerHTML = "";
+      if (!liste.length) {
+        const li = document.createElement("li");
+        li.className = "vl-leer";
+        li.textContent = suche.trim()
+          ? "Keine Treffer."
+          : "Noch keine früheren Chats. Jeder Chat wird nach der ersten Antwort hier gespeichert.";
+        vlListe.appendChild(li);
+      }
+      vlInfo.textContent = suche.trim()
+        ? `${liste.length} ${liste.length === 1 ? "Chat" : "Chats"} mit «${suche.trim()}»`
+        : liste.length ? `${liste.length} ${liste.length === 1 ? "Chat" : "Chats"}, neueste zuerst` : "";
+      for (const c of liste) {
+        const li = document.createElement("li");
+        if (c.id === aktuelleChatId) li.className = "aktiv";
+        const oeffnen = document.createElement("button");
+        oeffnen.type = "button";
+        oeffnen.className = "vl-oeffnen";
+        const titel = document.createElement("span");
+        titel.className = "vl-titel";
+        titel.textContent = c.name;
+        titel.title = c.name;
+        const meta = document.createElement("span");
+        meta.className = "vl-meta";
+        const fragen = `${c.anzahl || 0} ${c.anzahl === 1 ? "Frage" : "Fragen"}`;
+        const treffer = c.treffer ? ` · ${c.treffer} ${c.treffer === 1 ? "Fundstelle" : "Fundstellen"}` : "";
+        meta.textContent = `${datumFormat.format(new Date(c.updatedAt))} · ${fragen}${treffer}`;
+        oeffnen.append(titel, meta);
+        oeffnen.addEventListener("click", () => chatOeffnen(c.id));
+
+        const umbenennen = document.createElement("button");
+        umbenennen.type = "button";
+        umbenennen.className = "vl-symbol";
+        umbenennen.title = "Umbenennen";
+        umbenennen.setAttribute("aria-label", `«${c.name}» umbenennen`);
+        umbenennen.innerHTML = SYM_STIFT;
+        umbenennen.addEventListener("click", () => {
+          const feld = document.createElement("input");
+          feld.className = "vl-name";
+          feld.value = c.name;
+          feld.setAttribute("aria-label", "Neuer Name");
+          li.replaceChildren(feld);
+          feld.focus();
+          feld.select();
+          let fertig = false;
+          const abschliessen = async (sichern) => {
+            if (fertig) return;
+            fertig = true;
+            if (sichern && feld.value.trim() && feld.value.trim() !== c.name) await ChatVerlauf.umbenennen(c.id, feld.value);
+            verlaufZeigen();
+          };
+          feld.addEventListener("keydown", (e) => {
+            if (e.key === "Enter") { e.preventDefault(); abschliessen(true); }
+            if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); abschliessen(false); }
+          });
+          feld.addEventListener("blur", () => abschliessen(true));
+        });
+
+        const loeschen = document.createElement("button");
+        loeschen.type = "button";
+        loeschen.className = "vl-symbol vl-loeschen";
+        loeschen.title = "Löschen";
+        loeschen.setAttribute("aria-label", `«${c.name}» löschen`);
+        loeschen.innerHTML = SYM_EIMER;
+        loeschen.addEventListener("click", async () => {
+          if (!loeschen.classList.contains("bestaetigen")) {
+            loeschen.classList.add("bestaetigen");
+            loeschen.textContent = "Löschen?";
+            setTimeout(() => {
+              if (!loeschen.isConnected) return;
+              loeschen.classList.remove("bestaetigen");
+              loeschen.innerHTML = SYM_EIMER;
+            }, 3000);
+            return;
+          }
+          await ChatVerlauf.entfernen(c.id);
+          if (c.id === aktuelleChatId) aktuelleChatId = null; // offener Chat wird beim nächsten Senden neu gespeichert
+          verlaufZeigen();
+        });
+
+        li.append(oeffnen, umbenennen, loeschen);
+        vlListe.appendChild(li);
+      }
+    }
+
+    function verlaufOeffnen() {
+      if (!window.ChatVerlauf) return;
+      vlStatus.textContent = "";
+      verlaufEl.hidden = false;
+      verlaufHg.hidden = false;
+      verlaufZeigen();
+      vlSuche.focus();
+    }
+
+    function verlaufSchliessen() {
+      verlaufEl.hidden = true;
+      verlaufHg.hidden = true;
+      vlAlle.classList.remove("bestaetigen");
+      vlAlle.textContent = "Alle löschen";
+    }
+
+    if (window.ChatVerlauf) {
+      verlaufBtn.addEventListener("click", verlaufOeffnen);
+    } else {
+      verlaufBtn.hidden = true;
+    }
+    document.getElementById("vl-zu").addEventListener("click", verlaufSchliessen);
+    verlaufHg.addEventListener("click", verlaufSchliessen);
+    window.addEventListener("keydown", (e) => {
+      if (e.key === "Escape" && !verlaufEl.hidden) verlaufSchliessen();
+    });
+
+    let sucheTimer = null;
+    vlSuche.addEventListener("input", () => {
+      clearTimeout(sucheTimer);
+      sucheTimer = setTimeout(verlaufZeigen, 150);
+    });
+
+    document.getElementById("vl-export").addEventListener("click", async () => {
+      const daten = await ChatVerlauf.exportieren();
+      if (!daten.chats.length) {
+        vlStatus.textContent = "Keine Chats zum Exportieren.";
+        return;
+      }
+      const d = new Date();
+      const tag = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(new Blob([JSON.stringify(daten, null, 1)], { type: "application/json" }));
+      a.download = `chatresearcher-chats-${tag}.json`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+      vlStatus.textContent = `${daten.chats.length} ${daten.chats.length === 1 ? "Chat" : "Chats"} exportiert.`;
+    });
+
+    document.getElementById("vl-import").addEventListener("change", async (e) => {
+      const datei = e.target.files[0];
+      e.target.value = "";
+      if (!datei) return;
+      try {
+        const n = await ChatVerlauf.importieren(JSON.parse(await datei.text()));
+        vlStatus.textContent = `${n} ${n === 1 ? "Chat" : "Chats"} importiert.`;
+      } catch (err) {
+        vlStatus.textContent = "Import fehlgeschlagen: " + err.message;
+      }
+      verlaufZeigen();
+    });
+
+    vlAlle.addEventListener("click", async () => {
+      if (!vlAlle.classList.contains("bestaetigen")) {
+        vlAlle.classList.add("bestaetigen");
+        vlAlle.textContent = "Wirklich alle löschen?";
+        return;
+      }
+      await ChatVerlauf.alleEntfernen();
+      aktuelleChatId = null;
+      vlAlle.classList.remove("bestaetigen");
+      vlAlle.textContent = "Alle löschen";
+      vlStatus.textContent = "Alle früheren Chats gelöscht.";
+      verlaufZeigen();
+    });
 
     loadWelcomeMessage();
   </script>
