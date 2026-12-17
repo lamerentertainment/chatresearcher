@@ -7,3 +7,4 @@ fastapi-users[sqlalchemy]
 aiosqlite
 bcrypt
 google-cloud-firestore
+httpx

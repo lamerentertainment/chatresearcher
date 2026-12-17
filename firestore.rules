@@ -1,0 +1,11 @@
+rules_version = '2';
+
+// Datenbank «chatresearcher» (Projekt batch-anon): Zugriff nur über den Server
+// (Cloud Run, Admin-Rechte, umgeht diese Regeln). Browser haben keinen direkten Zugriff.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /{pfad=**} {
+      allow read, write: if false;
+    }
+  }
+}

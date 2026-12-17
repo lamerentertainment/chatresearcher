@@ -142,7 +142,7 @@ _firestore_client = None
 def get_firestore_client():
     global _firestore_client
     if _firestore_client is None:
-        _firestore_client = firestore.AsyncClient()
+        _firestore_client = firestore.AsyncClient(database=os.getenv("FIRESTORE_DATABASE") or "(default)")
     return _firestore_client
 
 async def load_tenant_config() -> tuple[str, str]:

@@ -154,7 +154,7 @@ Stand: 2026-04-11
 |-------|-------------|
 | [[dokumentvorlagen-uebersicht]] | Übersicht aller Dokumentvorlagen im KRG (27 Vorlagen in 7 Kategorien) |
 | [[hauptverhandlung]] | Ablauf der ordentlichen Hauptverhandlung gemäss Art. 339-347 StPO |
-| [[abgekürztes-verfahren]] | Verfahrensablauf im abgekürzten Verfahren gemäss Art. 361-362 StPO |
+| [[abgekuerztes-verfahren]] | Verfahrensablauf im abgekürzten Verfahren gemäss Art. 361-362 StPO |
 | [[sicherheitshaft]] | Sicherheitshaft: Rechtsgrundlagen, Anordnung, Verlängerung, Ersatzmassnahmen |
 | [[einziehungsverfahren]] | Selbständiges Einziehungsverfahren gemäss Art. 376 ff. StPO, Art. 69-71 StGB |
 | [[protokollierung]] | Protokollierung von Verhandlungen und Befragungen gemäss Art. 78 Abs. 5bis StPO |

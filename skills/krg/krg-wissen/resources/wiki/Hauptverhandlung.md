@@ -136,7 +136,7 @@ Die Drehbuch-Vorlagen befinden sich in:
 
 ## Siehe auch
 
-- [[Abgekürztes Verfahren]]
+- [[abgekuerztes-verfahren]]
 - [[Befragung der beschuldigten Person]]
 - [[Parteivorträge]]
 - [[Beweisverfahren]]

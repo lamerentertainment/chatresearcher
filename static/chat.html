@@ -6,6 +6,16 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Chat Researcher</title>
   <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+  <script>
+    // Einbettungsmodus (SharePoint-Abschnitt): im iframe oder mit ?einbettung in der Adresse.
+    // Schaltet nur die Gestaltung um; der Aufruf direkt übers Web bleibt unverändert.
+    (function () {
+      let eingebettet = false;
+      try { eingebettet = window.self !== window.top; } catch (e) { eingebettet = true; }
+      if (/[?&]einbettung(=|&|$)/.test(window.location.search)) eingebettet = true;
+      if (eingebettet) document.documentElement.classList.add("eingebettet");
+    })();
+  </script>
   <style>
     * {
       box-sizing: border-box;
@@ -489,6 +499,247 @@
     #admin-link:hover {
       background: rgba(255, 255, 255, 0.25) !important;
     }
+
+    /* ── Einbettung in SharePoint: Gestaltung wie krg-textbausteine / krg-kostenentscheid ──
+       Segoe UI, weisse Flächen, Akzent #0079AC, Fluent-Ecken (2 px), kein eigener Kopf.
+       Feste iframe-Höhe: Eingabe oben, Verlauf darunter mit eigenem Scrollbereich. */
+    html.eingebettet {
+      --akzent: #0079ac;
+      --akzent-dunkel: #006a96;
+      --akzent-hell: #e6f2f8;
+      --text: #323130;
+      --text-2: #605e5c;
+      --text-3: #a19f9d;
+      --linie: #edebe9;
+      --rand: #8a8886;
+      --flaeche: #faf9f8;
+    }
+
+    html.eingebettet body {
+      font-family: "Segoe UI", "Segoe UI Web (West European)", -apple-system, BlinkMacSystemFont, Roboto, "Helvetica Neue", sans-serif;
+      background: #fff;
+      color: var(--text);
+    }
+
+    html.eingebettet header {
+      display: none;
+    }
+
+    html.eingebettet #form {
+      order: -1;
+      border-top: 0;
+      border-bottom: 1px solid var(--linie);
+      padding: 12px 16px;
+      gap: 8px;
+      align-items: flex-end;
+    }
+
+    html.eingebettet #input {
+      border: 1px solid var(--rand);
+      border-radius: 2px;
+      padding: 7px 10px;
+      min-height: 52px;
+      color: var(--text);
+    }
+
+    html.eingebettet #input::placeholder {
+      color: var(--text-2);
+    }
+
+    html.eingebettet #input:hover {
+      border-color: var(--text);
+    }
+
+    html.eingebettet #input:focus {
+      border-color: var(--akzent);
+      box-shadow: inset 0 -2px 0 var(--akzent);
+    }
+
+    html.eingebettet #send,
+    html.eingebettet #new-chat {
+      height: 32px;
+      border-radius: 2px;
+      font-size: 14px;
+      font-weight: 600;
+      padding: 0 16px;
+    }
+
+    html.eingebettet #send {
+      background: var(--akzent);
+    }
+
+    html.eingebettet #send:hover:not(:disabled) {
+      background: var(--akzent-dunkel);
+    }
+
+    html.eingebettet #new-chat {
+      background: #fff;
+      border: 1px solid var(--rand);
+      color: var(--text);
+      white-space: nowrap;
+    }
+
+    html.eingebettet #new-chat:hover {
+      background: #f3f2f1;
+    }
+
+    html.eingebettet #messages {
+      padding: 16px;
+      gap: 12px;
+    }
+
+    html.eingebettet .msg,
+    html.eingebettet .tool-wrap,
+    html.eingebettet .thinking-wrap {
+      max-width: 860px;
+    }
+
+    html.eingebettet .msg.user {
+      align-self: flex-start;
+    }
+
+    html.eingebettet .bubble {
+      border-radius: 2px;
+      font-size: 14px;
+      line-height: 1.6;
+    }
+
+    /* Frage: hell hinterlegt mit Akzentstrich, wie die Auswahl in der Bausteinliste */
+    html.eingebettet .msg.user .bubble {
+      background: var(--akzent-hell);
+      color: var(--text);
+      border-left: 3px solid var(--akzent);
+      border-radius: 0 2px 2px 0;
+      padding: 8px 12px;
+    }
+
+    /* Antwort: Fliesstext ohne Kasten */
+    html.eingebettet .msg.assistant .bubble {
+      background: none;
+      border: 0;
+      color: var(--text);
+      padding: 2px 0;
+    }
+
+    html.eingebettet .msg.assistant .bubble h1,
+    html.eingebettet .msg.assistant .bubble h2,
+    html.eingebettet .msg.assistant .bubble h3 {
+      font-weight: 600;
+    }
+
+    html.eingebettet .msg.assistant .bubble a {
+      color: var(--akzent);
+    }
+
+    html.eingebettet .msg.assistant .bubble code,
+    html.eingebettet .msg.assistant .bubble pre {
+      background: #f3f2f1;
+      border-radius: 2px;
+    }
+
+    html.eingebettet .msg.assistant .bubble blockquote {
+      border-left-color: var(--linie);
+      color: var(--text-2);
+    }
+
+    html.eingebettet .intermediate-text {
+      color: var(--text-2);
+    }
+
+    /* Werkzeuge, Skills, Denkprozess: einheitlich dezent grau */
+    html.eingebettet .tool-pill,
+    html.eingebettet .tool-pill.done,
+    html.eingebettet .skill-pill,
+    html.eingebettet .skill-pill.done,
+    html.eingebettet .thinking-pill {
+      background: var(--flaeche);
+      border: 1px solid var(--linie);
+      color: var(--text-2);
+      border-radius: 2px;
+      margin: 0;
+    }
+
+    html.eingebettet .tool-pill.done:hover,
+    html.eingebettet .thinking-pill:hover {
+      background: #f3f2f1;
+    }
+
+    html.eingebettet .tool-pill.done .chevron {
+      color: var(--akzent);
+    }
+
+    html.eingebettet .spinner {
+      border-color: var(--linie) !important;
+      border-top-color: var(--akzent) !important;
+    }
+
+    html.eingebettet .tool-detail,
+    html.eingebettet .thinking-detail {
+      border-color: var(--linie);
+      border-radius: 2px;
+      color: var(--text-2);
+    }
+
+    html.eingebettet .thinking-detail {
+      max-height: 180px;
+      overflow-y: auto;
+    }
+
+    html.eingebettet .cost-badge {
+      color: var(--text-3);
+      padding: 0;
+      margin-top: -6px;
+    }
+
+    html.eingebettet #modal {
+      border-radius: 2px;
+      box-shadow: 0 6.4px 14.4px rgba(0, 0, 0, .13), 0 1.2px 3.6px rgba(0, 0, 0, .11);
+    }
+
+    html.eingebettet #modal h3 {
+      color: var(--text);
+      font-weight: 600;
+      font-size: 20px;
+    }
+
+    html.eingebettet #modal p {
+      color: var(--text);
+    }
+
+    html.eingebettet .modal-btn {
+      border-radius: 2px;
+      font-weight: 600;
+      padding: 6px 16px;
+    }
+
+    html.eingebettet .modal-btn.cancel {
+      background: #fff;
+      border: 1px solid var(--rand);
+      color: var(--text);
+    }
+
+    html.eingebettet .modal-btn.confirm {
+      background: var(--akzent);
+    }
+
+    html.eingebettet .modal-btn.confirm:hover {
+      background: var(--akzent-dunkel);
+    }
+
+    html.eingebettet #modal-overlay {
+      backdrop-filter: none;
+    }
+
+    @media (max-width: 560px) {
+      html.eingebettet #form {
+        flex-wrap: wrap;
+      }
+
+      html.eingebettet #input {
+        flex-basis: 100%;
+        min-height: 74px;
+      }
+    }
   </style>
 </head>
 
@@ -529,8 +780,7 @@
 
   <form id="form">
     <textarea id="input" rows="2"
-      placeholder="Formuliere hier Deine Rechtsfrage... (keine VERTRAULICHEN oder GEHEIMEN Daten! Der Chatbot verwendet einen externen KI-Provider - aktuell Anthropic Claude Sonnet 4.6)"
-      autofocus></textarea>
+      placeholder="Formuliere hier Deine Rechtsfrage... (keine VERTRAULICHEN oder GEHEIMEN Daten! Der Chatbot verwendet einen externen KI-Provider - aktuell Anthropic Claude Sonnet 4.6)"></textarea>
     <button id="send" type="submit">Senden</button>
     <button id="new-chat" type="button" title="Neuen Chat beginnen">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
@@ -1055,6 +1305,9 @@ Wie kann ich Sie heute bei Ihrer Arbeit unterstützen?`;
     if (adminLink && token) {
       adminLink.href = `/admin/settings?token=${token}`;
     }
+
+    // Fokus nur im Vollbild: im SharePoint-iframe würde er die ganze Seite zum Chat scrollen
+    if (!document.documentElement.classList.contains("eingebettet")) inputEl.focus();
 
     loadWelcomeMessage();
   </script>

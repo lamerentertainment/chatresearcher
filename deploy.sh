@@ -8,16 +8,28 @@ if [ -z "$TENANT" ] && [ -f .env ]; then
   TENANT=$(grep '^TENANT=' .env | cut -d '=' -f2-)
 fi
 TENANT="${TENANT:-krg}"
-SERVICE="${SERVICE:-chat-researcher-$TENANT}"
-REGION="europe-west3"
-PROJECT_ID="gen-lang-client-0915148106"
-FIREBASE_DOMAINS="https://${PROJECT_ID}.web.app,https://${PROJECT_ID}.firebaseapp.com"
 
 # Umgebungsvariablen aus .env.<tenant> oder .env laden falls nicht bereits gesetzt
 ENV_FILE=".env"
 if [ -f ".env.$TENANT" ]; then
   ENV_FILE=".env.$TENANT"
 fi
+
+env_wert() { [ -f "$ENV_FILE" ] && grep "^$1=" "$ENV_FILE" | cut -d '=' -f2- | tr -d '"'; }
+
+# Ziel je Mandant aus .env.<tenant>. Ohne Angabe gelten die bisherigen Werte
+# (Projekt «Private Experimente», Frankfurt, Default-Datenbank, kein Hosting).
+PROJECT_ID="${GCP_PROJECT:-$(env_wert GCP_PROJECT)}"; PROJECT_ID="${PROJECT_ID:-gen-lang-client-0915148106}"
+REGION="${GCP_REGION:-$(env_wert GCP_REGION)}"; REGION="${REGION:-europe-west3}"
+SERVICE="${SERVICE:-$(env_wert CLOUD_RUN_SERVICE)}"; SERVICE="${SERVICE:-chat-researcher-$TENANT}"
+FIRESTORE_DATABASE="${FIRESTORE_DATABASE:-$(env_wert FIRESTORE_DATABASE)}"
+HOSTING_SITE="${HOSTING_SITE:-$(env_wert HOSTING_SITE)}"
+if [ -n "$HOSTING_SITE" ]; then
+  FIREBASE_DOMAINS="https://${HOSTING_SITE}.web.app,https://${HOSTING_SITE}.firebaseapp.com"
+else
+  FIREBASE_DOMAINS="https://${PROJECT_ID}.web.app,https://${PROJECT_ID}.firebaseapp.com"
+fi
+echo "Ziel: Projekt $PROJECT_ID, Region $REGION, Service $SERVICE, Datenbank ${FIRESTORE_DATABASE:-(default)}, Hosting ${HOSTING_SITE:-–}"
 
 if [ -f "$ENV_FILE" ]; then
   [ -z "$ANTHROPIC_API_KEY" ] && export ANTHROPIC_API_KEY=$(grep '^ANTHROPIC_API_KEY=' "$ENV_FILE" | cut -d '=' -f2-)
@@ -53,18 +65,21 @@ python3 scripts/deploy_skills.py
 
 echo "--- 2. Backend Deployment (Cloud Run) ---"
 gcloud run deploy $SERVICE \
+    --project $PROJECT_ID \
     --source . \
     --region $REGION \
     --allow-unauthenticated
 
 echo "--- 3. CLOUD_RUN_URL und CORS_ORIGINS setzen ---"
 CLOUD_RUN_URL=$(gcloud run services describe $SERVICE \
+    --project $PROJECT_ID \
     --region $REGION \
     --format 'value(status.url)')
 echo "    → $CLOUD_RUN_URL"
 
 # Dynamisch die Umgebungsvariablen für gcloud zusammenbauen (verhindert das Überschreiben mit leeren Werten)
 ENV_VARS="CLOUD_RUN_URL=${CLOUD_RUN_URL}|CORS_ORIGINS=${FIREBASE_DOMAINS}|TENANT=${TENANT}|GOOGLE_CLOUD_PROJECT=${PROJECT_ID}"
+[ -n "$FIRESTORE_DATABASE" ] && ENV_VARS="${ENV_VARS}|FIRESTORE_DATABASE=${FIRESTORE_DATABASE}"
 
 [ -n "$ANTHROPIC_API_KEY" ] && ENV_VARS="${ENV_VARS}|ANTHROPIC_API_KEY=${ANTHROPIC_API_KEY}"
 [ -n "$ADMIN_PASSWORD" ] && ENV_VARS="${ENV_VARS}|ADMIN_PASSWORD=${ADMIN_PASSWORD}"
@@ -79,10 +94,16 @@ ENV_VARS="CLOUD_RUN_URL=${CLOUD_RUN_URL}|CORS_ORIGINS=${FIREBASE_DOMAINS}|TENANT
 
 # ^|^ als Trennzeichen, damit das Komma in CORS_ORIGINS nicht als Env-Var-Separator gilt
 gcloud run services update $SERVICE \
+    --project $PROJECT_ID \
     --region $REGION \
     --update-env-vars "^|^${ENV_VARS}"
 
 echo "--- 4. Frontend Deployment (Firebase Hosting) ---"
-firebase deploy --only hosting
+if [ -n "$HOSTING_SITE" ]; then
+  # firebase.json leitet die Site auf $SERVICE in $REGION weiter
+  firebase deploy --only "hosting:$HOSTING_SITE" --project "$PROJECT_ID"
+else
+  echo "    → Kein HOSTING_SITE für Tenant $TENANT. Überspringe Hosting (nie ohne Ziel deployen)."
+fi
 
 echo "--- Deployment erfolgreich abgeschlossen ---"

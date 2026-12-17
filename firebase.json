@@ -1,5 +1,6 @@
 {
   "hosting": {
+    "site": "krg-chatresearcher",
     "public": "static",
     "ignore": [
       "firebase.json",
@@ -10,12 +11,18 @@
       {
         "source": "**",
         "run": {
-          "serviceId": "chat-researcher",
-          "region": "europe-west3"
+          "serviceId": "chat-researcher-krg",
+          "region": "europe-west6"
         }
       }
     ]
   },
+  "firestore": [
+    {
+      "database": "chatresearcher",
+      "rules": "firestore.rules"
+    }
+  ],
   "emulators": {
     "firestore": {
       "port": 8080

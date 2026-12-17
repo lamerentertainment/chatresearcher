@@ -44,7 +44,8 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 app = FastAPI(title="Chat Researcher")
-firestore_db = firestore.AsyncClient()
+# Benannte Datenbank je Mandant (z. B. «chatresearcher» im Projekt batch-anon); ohne Angabe «(default)»
+firestore_db = firestore.AsyncClient(database=os.getenv("FIRESTORE_DATABASE") or "(default)")
 
 # CORS: allow the Firebase Hosting domain to call Cloud Run directly (for SSE streaming).
 # Set CORS_ORIGINS as comma-separated list in Cloud Run env vars,
