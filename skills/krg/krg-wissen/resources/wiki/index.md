@@ -177,4 +177,4 @@ Stand: 2026-04-11
 
 | Seite | Beschreibung |
 |-------|-------------|
-| [[tb-strafrecht]] | Umfassende Sammlung von Textbausteinen für Strafurteile (95 Seiten, 60+ Bausteine) |
+| [[tb-strafrecht]] | Textbausteine Strafrecht: jetzt in der App krg-textbausteine, Zugriff über die Textbaustein-Werkzeuge |

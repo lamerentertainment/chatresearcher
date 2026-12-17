@@ -51,7 +51,7 @@ else
   echo "    → Keine Präjudizen-CSV für Tenant $TENANT gefunden. Überspringe Import."
 fi
 
-# 1b (entfernt 17.12.2026): Textbausteine werden nicht mehr aus TB-Strafrecht.docx in den Skill kopiert.
+# 1b (entfernt 17.12.2026): keine Synchronisation aus Word mehr; TB-Strafrecht.docx und split_docx_to_md.py gelöscht.
 # Der chatresearcher liest die aktuelle Sammlung direkt aus krg-textbausteine (app/textbausteine.py).
 
 
