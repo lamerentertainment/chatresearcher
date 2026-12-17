@@ -1,4 +1,7 @@
 import os
+import time
+
+import jwt as pyjwt
 from datetime import datetime
 from typing import Optional
 
@@ -95,10 +98,46 @@ fastapi_users = FastAPIUsers[User, int](
 
 current_active_user = fastapi_users.current_user(active=True)
 
+# Token = Rolle, nicht Benutzernummer. Die Benutzer liegen in data/users.db (SQLite im
+# Container); Cloud Run beginnt diese Datei bei jedem neuen Container (Deploy, Kaltstart
+# nach Leerlauf) leer. Ein Token mit Benutzernummer war danach ungültig, und Folgeanfragen
+# aus SharePoint landeten auf der Admin-Anmeldung. Die Rolle lässt sich in jedem Container
+# auflösen (get_admin_user / get_sharepoint_user legen den Benutzer bei Bedarf an).
+TOKEN_AUDIENCE = "fastapi-users:jwt-bearer"
+TOKEN_LAUFZEIT = {
+    "sharepoint": 7 * 24 * 3600,  # Zugang ohnehin über den SharePoint-Aufruf, Seite bleibt oft lange offen
+    "admin": 12 * 3600,
+}
+
+
 async def generate_token_for_user(user: User) -> str:
-    strategy = JWTStrategy(secret=SECRET, lifetime_seconds=3600, token_audience="fastapi-users:jwt-bearer")
-    # The audience must match the bearer backend name for chat to work
-    return await strategy.write_token(user)
+    rolle = "admin" if user.is_superuser else "sharepoint"
+    jetzt = int(time.time())
+    return pyjwt.encode(
+        {"rolle": rolle, "aud": TOKEN_AUDIENCE, "iat": jetzt, "exp": jetzt + TOKEN_LAUFZEIT[rolle]},
+        SECRET,
+        algorithm="HS256",
+    )
+
+
+async def _user_aus_token(token: str, session: AsyncSession, user_manager) -> Optional[User]:
+    try:
+        daten = pyjwt.decode(token, SECRET, algorithms=["HS256"], audience=TOKEN_AUDIENCE)
+    except pyjwt.PyJWTError as e:
+        print(f"DEBUG: Token ungültig: {e}")
+        return None
+    rolle = daten.get("rolle")
+    if rolle == "admin":
+        return await get_admin_user(session)
+    if rolle == "sharepoint":
+        return await get_sharepoint_user(session)
+    # ältere Tokens (Benutzernummer im «sub»): nur gültig, solange der Container lebt
+    try:
+        strategy = JWTStrategy(secret=SECRET, lifetime_seconds=3600, token_audience=TOKEN_AUDIENCE)
+        return await strategy.read_token(token, user_manager)
+    except Exception:
+        return None
+
 
 # Schema definitions
 class UserRead(schemas.BaseUser[int]):
@@ -154,15 +193,9 @@ async def current_active_user_simplified(
             token = auth_header.replace("Bearer ", "")
     
     if token:
-        strategy = JWTStrategy(secret=SECRET, lifetime_seconds=3600, token_audience="fastapi-users:jwt-bearer")
-        try:
-            user = await strategy.read_token(token, user_manager)
-            if user and user.is_active:
-                print(f"DEBUG: Authenticated via token. User: {user.email}, Superuser: {user.is_superuser}")
-                return user
-        except Exception as e:
-            print(f"DEBUG: Token auth failed: {e}")
-            pass
+        user = await _user_aus_token(token, session, user_manager)
+        if user and user.is_active:
+            return user
 
     # 2. Check for admin session cookie
     auth_token = request.cookies.get("__session")

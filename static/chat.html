@@ -1316,6 +1316,12 @@
         });
 
         if (res.status === 401) {
+          // In SharePoint nie auf die Admin-Anmeldung springen: der Zugang kommt über den Seitenaufruf
+          if (document.documentElement.classList.contains("eingebettet")) {
+            bubble.innerHTML = marked.parse("**Die Verbindung ist abgelaufen.** Bitte die SharePoint-Seite neu laden (F5) und die Frage nochmals senden. Ihre bisherigen Chats bleiben gespeichert.");
+            sendBtn.disabled = false;
+            return;
+          }
           window.location.href = '/login';
           return;
         }
@@ -1504,7 +1510,7 @@
         }
       } catch (err) {
         bubble.textContent = "Verbindungsfehler: " + err.message;
-        if (err.message.includes("401")) window.location.href = '/login';
+        if (err.message.includes("401") && !document.documentElement.classList.contains("eingebettet")) window.location.href = '/login';
       }
 
       sendBtn.disabled = false;
